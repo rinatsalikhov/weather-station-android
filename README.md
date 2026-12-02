@@ -1,125 +1,127 @@
-# Weather — простое Android-приложение на Kotlin + Jetpack Compose
+**English** | [Русский](README.ru.md)
 
-![Приложение в эмуляторе](img/app_emulator.png)
+# Weather — Simple Android App with Kotlin + Jetpack Compose
 
-Приложение обращается к вебсервису [ESP32](https://github.com/rinatsalikhov/weather-station-firmware) в локальной сети
-(`http://192.168.1.133/data`) и показывает на экране **температуру, влажность
-и атмосферное давление**. Интерфейс повторяет веб-страницу устройства
-`http://192.168.1.133/`, данные обновляются каждые 5 секунд.
+![App in emulator](img/app_emulator.png)
 
-Данные забираются по http вот с этого устройства:
-![Источник данных — ESP32 с датчиками](img/weather_device.png)
+The app polls an [ESP32](https://github.com/rinatsalikhov/weather-station-firmware) web service on the local network
+(`http://192.168.1.133/data`) and displays **temperature, humidity, and atmospheric pressure**.
+The UI mirrors the device's web page at `http://192.168.1.133/`; data refreshes every 5 seconds.
 
-> **Статус:** `:app:assembleDebug` и `:app:testDebugUnitTest` проходят успешно.
+Data is fetched over HTTP from this device:
+
+![Data source — ESP32 with sensors](img/weather_device.png)
+
+> **Status:** `:app:assembleDebug` and `:app:testDebugUnitTest` pass successfully.
 
 ---
 
-## 1. Стек и версии
+## 1. Stack and Versions
 
-| Слой | Технология | Версия |
+| Layer | Technology | Version |
 |---|---|---|
-| Сборка | Android Gradle Plugin | 9.4.1 |
-| Сборка | Gradle | 9.6.0 |
-| Сборка | JDK | 17+ |
-| Сборка | Kotlin | 2.4.21 |
+| Build | Android Gradle Plugin | 9.4.1 |
+| Build | Gradle | 9.6.0 |
+| Build | JDK | 17+ |
+| Build | Kotlin | 2.4.21 |
 | UI | Jetpack Compose (BOM) | 2026.09.00 |
-| UI | Material 3 | из BOM |
-| Архитектура | MVVM + `StateFlow` | — |
-| DI | ручной контейнер (без Hilt) | — |
-| Сеть | Retrofit + OkHttp + kotlinx.serialization | 3.0.0 / 4.12.0 / 1.12.0 |
-| Асинхронность | Coroutines | 1.11.0 |
+| UI | Material 3 | from BOM |
+| Architecture | MVVM + `StateFlow` | — |
+| DI | Manual container (no Hilt) | — |
+| Network | Retrofit + OkHttp + kotlinx.serialization | 3.0.0 / 4.12.0 / 1.12.0 |
+| Async | Coroutines | 1.11.0 |
 
-> **Важно про AGP 9:** в Android Gradle Plugin 9.x появилась *встроенная* поддержка
-> Kotlin. Плагин `org.jetbrains.kotlin.android` применять **не нужно** — только
+> **Note on AGP 9:** Android Gradle Plugin 9.x includes *built-in* Kotlin support.
+> The `org.jetbrains.kotlin.android` plugin is **not needed** — only
 > `com.android.application` + `org.jetbrains.kotlin.plugin.compose`
-> (+ `org.jetbrains.kotlin.plugin.serialization` для `@Serializable`).
+> (+ `org.jetbrains.kotlin.plugin.serialization` for `@Serializable`).
 
 ---
 
-## 2. Структура проекта
+## 2. Project Structure
 
 ```
 weather/
 ├── gradle/
-│   ├── libs.versions.toml            # Version Catalog: все версии в одном месте
+│   ├── libs.versions.toml            # Version Catalog: all versions in one place
 │   └── wrapper/
 │       ├── gradle-wrapper.jar
 │       └── gradle-wrapper.properties
 ├── gradlew / gradlew.bat             # Gradle Wrapper
-├── settings.gradle.kts               # Подключение модулей + репозитории
-├── build.gradle.kts                  # Плагины верхнего уровня (apply false)
-├── gradle.properties                 # JVM-аргументы, кэш, configuration cache
+├── settings.gradle.kts               # Module includes + repositories
+├── build.gradle.kts                  # Top-level plugins (apply false)
+├── gradle.properties                 # JVM args, cache, configuration cache
 ├── .gitignore
 │
-└── app/                              # единственный модуль приложения
-    ├── build.gradle.kts              # Конфигурация модуля + зависимости
-    ├── proguard-rules.pro            # Правила R8 для release
+└── app/                              # single application module
+    ├── build.gradle.kts              # Module config + dependencies
+    ├── proguard-rules.pro            # R8 rules for release
     └── src/
         ├── main/
-        │   ├── AndroidManifest.xml   # Разрешения, точка входа, иконка
+        │   ├── AndroidManifest.xml   # Permissions, entry point, icon
         │   ├── java/com/example/weather/
         │   │   ├── MainActivity.kt              # Activity + setContent
-        │   │   ├── WeatherApplication.kt        # Application, создаёт контейнер
+        │   │   ├── WeatherApplication.kt        # Application, creates the container
         │   │   ├── di/
         │   │   │   └── AppContainer.kt           # Retrofit → API → Repository
         │   │   ├── data/
-        │   │   │   ├── WeatherRepository.kt      # Единственная точка доступа к данным
+        │   │   │   ├── WeatherRepository.kt      # Single data access point
         │   │   │   └── remote/
-        │   │   │       ├── WeatherApi.kt         # Интерфейс вебсервиса (Retrofit)
+        │   │   │       ├── WeatherApi.kt         # Web service interface (Retrofit)
         │   │   │       └── dto/
-        │   │   │           ├── WeatherResponseDto.kt  # JSON-зеркало ответа
-        │   │   │           └── WeatherDtoMapper.kt    # DTO → доменная модель
+        │   │   │           ├── WeatherResponseDto.kt  # JSON response mirror
+        │   │   │           └── WeatherDtoMapper.kt    # DTO → domain model
         │   │   ├── domain/
-        │   │   │   └── model/Weather.kt          # Чистая доменная модель
+        │   │   │   └── model/Weather.kt          # Pure domain model
         │   │   └── ui/
-        │   │       ├── WeatherScreen.kt          # Stateless-экран (Compose)
-        │   │       ├── WeatherViewModel.kt       # Состояние + загрузка данных
-        │   │       ├── WifiSignalIndicator.kt    # Полоски уровня Wi-Fi
+        │   │       ├── WeatherScreen.kt          # Stateless screen (Compose)
+        │   │       ├── WeatherViewModel.kt       # State + data loading
+        │   │       ├── WifiSignalIndicator.kt    # Wi-Fi signal bars
         │   │       ├── state/WeatherUiState.kt   # Loading / Success(isStale) / Error
         │   │       └── theme/                    # Color, Theme, Type
         │   └── res/
-        │       ├── values/strings.xml            # Строки (ru)
-        │       ├── values/themes.xml             # Тема окна
+        │       ├── values/strings.xml            # Strings (ru)
+        │       ├── values/themes.xml             # Window theme
         │       ├── values-night/themes.xml
-        │       ├── drawable/                     # Иконка (векторная)
+        │       ├── drawable/                     # Icon (vector)
         │       └── mipmap-anydpi*/               # Launcher icon
         └── test/
             └── java/com/example/weather/
-                └── WeatherDtoMapperTest.kt       # Юнит-тесты (без сети)
+                └── WeatherDtoMapperTest.kt       # Unit tests (no network)
 ```
 
-### Как устроены слои
+### Layering
 
 ```
-UI (Compose)  →  ViewModel  →  Repository  →  Retrofit API  →  вебсервис
+UI (Compose)  →  ViewModel  →  Repository  →  Retrofit API  →  web service
      ↑              ↑              ↑
   WeatherScreen  WeatherViewModel  AppContainer
 ```
 
-* **UI** знает только про `WeatherUiState` — ни про сеть, ни про Retrofit.
-* **ViewModel** знает только про `WeatherRepository`; раз в 5 секунд опрашивает
-  устройство, пока экран на переднем плане, и хранит последние удачные данные.
-* **Repository** знает про `WeatherApi` и DTO.
-* **DTO** — «как есть» JSON. **Доменная модель** `Weather` — то, с чем работает UI.
+* **UI** only knows about `WeatherUiState` — no network, no Retrofit.
+* **ViewModel** only knows about `WeatherRepository`; polls the device every 5 seconds
+  while the screen is in the foreground and keeps the last successful data.
+* **Repository** knows about `WeatherApi` and DTOs.
+* **DTO** is the raw JSON shape. The **domain model** `Weather` is what the UI works with.
 
 ---
 
-## 3. Окружение
+## 3. Environment
 
-### Текущая машина (проверено, сборка проходит)
+### Current Machine (verified, build passes)
 
-| Компонент | Версия / путь |
+| Component | Version / path |
 |---|---|
-| JDK для запуска Gradle | **17.0.12** — `C:\Program Files\Java\jdk-17`, доступен в `PATH` через `C:\Program Files\Common Files\Oracle\Java\javapath` |
-| JVM Gradle-демона | **25.0.3** — Gradle скачал сам в `~\.gradle\jdks` (см. `gradle/gradle-daemon-jvm.properties`) |
-| Android Studio | установлена, встроенный JBR 25.0.3 |
+| JDK for running Gradle | **17.0.12** — `C:\Program Files\Java\jdk-17`, available in `PATH` via `C:\Program Files\Common Files\Oracle\Java\javapath` |
+| Gradle daemon JVM | **25.0.3** — downloaded by Gradle into `~\.gradle\jdks` (see `gradle/gradle-daemon-jvm.properties`) |
+| Android Studio | installed, bundled JBR 25.0.3 |
 | Android SDK | `C:\Users\rinat\AppData\Local\Android\Sdk` |
-| SDK Platform | `android-37.0` и `android-37.2` (используется 37.2) |
+| SDK Platform | `android-37.0` and `android-37.2` (37.2 is used) |
 | Build Tools | 36.0.0 |
 | Platform Tools | `adb` |
-| Эмулятор | AVD `Medium_Phone` — android-37.0, google_apis_playstore, x86_64 |
+| Emulator | AVD `Medium_Phone` — android-37.0, google_apis_playstore, x86_64 |
 
-Проверка одной командой:
+Quick check:
 
 ```powershell
 java -version                     # 17.0.12
@@ -127,185 +129,174 @@ java -version                     # 17.0.12
 .\gradlew :app:assembleDebug      # APK: app/build/outputs/apk/debug/app-debug.apk
 ```
 
-`local.properties` (путь к SDK) Android Studio создаёт сам, в git он не попадает:
+`local.properties` (SDK path) is created by Android Studio and is not committed to git:
 
 ```properties
 sdk.dir=C\:\\Users\\rinat\\AppData\\Local\\Android\\Sdk
 ```
 
-### Нужен ли `JAVA_HOME`
+### Is `JAVA_HOME` Required?
 
-**Не обязателен.** `gradlew.bat` выбирает JVM так: `JAVA_HOME`, если задан, иначе `java`
-из `PATH`. В `PATH` уже стоит JDK 17, поэтому из нового терминала сборка запускается
-и без `JAVA_HOME`.
+**No.** `gradlew.bat` picks the JVM as follows: `JAVA_HOME` if set, otherwise `java`
+from `PATH`. JDK 17 is already on `PATH`, so builds work from a fresh terminal
+without `JAVA_HOME`.
 
-`JAVA_HOME` стоит задать, только если нужно зафиксировать конкретный JDK независимо от
-порядка `PATH` (пригодится и для `sdkmanager`):
+Set `JAVA_HOME` only if you want to pin a specific JDK regardless of `PATH` order
+(also useful for `sdkmanager`):
 
 ```powershell
-$env:JAVA_HOME = "C:\Program Files\Java\jdk-17"     # только для текущего терминала
+$env:JAVA_HOME = "C:\Program Files\Java\jdk-17"     # current terminal only
 ```
 
-### Почему демон на Java 25
+### Why the Daemon Runs on Java 25
 
-Файл `gradle/gradle-daemon-jvm.properties` (создан Android Studio при открытии проекта)
-задаёт `toolchainVersion=25`, поэтому Gradle запускает демон на JDK 25 и при
-необходимости скачивает его сам в `~\.gradle\jdks`. JDK 17 при этом отвечает только за
-запуск Gradle и за `jvmTarget` скомпилированного кода — на работу приложения это никак
-не влияет. Если лишний JDK не нужен, файл можно удалить: демон тогда будет работать на
-JVM лаунчера (JDK 17).
+`gradle/gradle-daemon-jvm.properties` (created by Android Studio when opening the project)
+sets `toolchainVersion=25`, so Gradle runs the daemon on JDK 25 and downloads it into
+`~\.gradle\jdks` if needed. JDK 17 is only used to launch Gradle and for the compiled
+code's `jvmTarget` — it does not affect app behavior. If you don't want the extra JDK,
+delete that file: the daemon will then run on the launcher JVM (JDK 17).
 
 ---
 
-## 4. Сборка и запуск
+## 4. Build and Run
 
 ```powershell
-# Первая сборка (скачает Gradle и все зависимости)
+# First build (downloads Gradle and all dependencies)
 .\gradlew assembleDebug
 
-# Запустить юнит-тесты
+# Run unit tests
 .\gradlew test
 
-# Запустить эмулятор (AVD Medium_Phone)
+# Start emulator (AVD Medium_Phone)
 & "$env:LOCALAPPDATA\Android\Sdk\emulator\emulator.exe" -avd Medium_Phone
 
-# Установить на подключённый девайс/эмулятор
+# Install on a connected device/emulator
 .\gradlew installDebug
 ```
 
-Готовый APK лежит в `app/build/outputs/apk/debug/app-debug.apk`.
+The APK is produced at `app/build/outputs/apk/debug/app-debug.apk`.
 
-Либо просто открой папку в Android Studio и жми Run.
+Or just open the folder in Android Studio and press Run.
 
 ---
 
-## 5. Вебсервис ESP32
+## 5. ESP32 Web Service
 
-Приложение берёт данные с ESP32 в локальной сети:
+The app fetches data from an ESP32 on the local network:
 
 ```
 GET http://192.168.1.133/data
 ```
 
-Пример ответа:
+Example response:
 
 ```json
 {"device":"esp32-meteo","ip":"192.168.1.133","uptime_s":40820,"rssi_dbm":-61,
  "temperature_c":8.80,"humidity_pct":100.0,"pressure_mmhg":766.04}
 ```
 
-Используются все поля ответа: `device`, `temperature_c`, `humidity_pct`,
-`pressure_mmhg` — в карточках, `ip`, `uptime_s`, `rssi_dbm` — в нижней строке.
-Новые/лишние поля не ломают разбор благодаря `ignoreUnknownKeys = true`
-в `di/AppContainer.kt`.
+All response fields are used: `device`, `temperature_c`, `humidity_pct`,
+`pressure_mmhg` — in cards; `ip`, `uptime_s`, `rssi_dbm` — in the footer line.
+New/extra fields don't break parsing thanks to `ignoreUnknownKeys = true`
+in `di/AppContainer.kt`.
 
-Адрес сервиса задан в одном месте — `app/build.gradle.kts`:
+The service address is defined in one place — `app/build.gradle.kts`:
 
 ```kotlin
-buildConfigField("String", "BASE_URL", "\"http://192.168.1.133/\"")
+val deviceIp = "192.168.1.133"
+buildConfigField("String", "DEVICE_IP", "\"$deviceIp\"")
+buildConfigField("String", "BASE_URL", "\"http://$deviceIp/\"")
 ```
 
-Путь метода — `data/remote/WeatherApi.kt` (`@GET("data")`).
+The endpoint path is in `data/remote/WeatherApi.kt` (`@GET("data")`).
 
-> Телефон (или эмулятор) должен быть в той же сети, что и ESP32. Эмулятор ходит
-> в локальную сеть через NAT, так что адрес `192.168.1.133` доступен и из него.
+> The phone (or emulator) must be on the same network as the ESP32. The emulator
+> reaches the local network via NAT, so `192.168.1.133` is reachable from it too.
 
-### Если изменятся IP или формат ответа
+### If the IP or Response Format Changes
 
-1. **Адрес** — `BASE_URL` в `app/build.gradle.kts` (слэш в конце обязателен).
-2. **Путь и параметры запроса** — `data/remote/WeatherApi.kt`:
+1. **Address** — `BASE_URL` in `app/build.gradle.kts` (the trailing slash is required).
+2. **Path and request params** — `data/remote/WeatherApi.kt`:
 
    ```kotlin
    @GET("data")
    suspend fun getCurrentWeather(): WeatherResponseDto
    ```
 
-3. **Поля JSON** — `data/remote/dto/WeatherResponseDto.kt` (для snake_case
-   используется `@SerialName`) и маппер `WeatherDtoMapper.kt`.
+3. **JSON fields** — `data/remote/dto/WeatherResponseDto.kt` (use `@SerialName`
+   for snake_case) and the `WeatherDtoMapper.kt` mapper.
 
-### HTTP вместо HTTPS
+### HTTP Instead of HTTPS
 
-Сервис отдаёт данные по `http://`, поэтому в `AndroidManifest.xml` включён
-`android:usesCleartextTraffic="true"`. Когда появится HTTPS — флаг можно убрать.
+The service serves data over `http://`, so `AndroidManifest.xml` enables
+`android:usesCleartextTraffic="true"`. Remove this flag once HTTPS is available.
 
-> Если понадобится API-ключ, его удобнее вынести в `gradle.properties` и читать
-> через `providers.gradleProperty("API_KEY").get()`, а в запрос добавлять
-> interceptor в `di/AppContainer.kt` — тогда ключ не попадёт в git.
+> If you need an API key, it's convenient to put it in `gradle.properties` and read
+> it via `providers.gradleProperty("API_KEY").get()`, then add an interceptor in
+> `di/AppContainer.kt` — that keeps the key out of git.
 
-### Доступ к локальной сети
+### Local Network Access
 
-При первом запуске Android запросит разрешение на доступ к устройствам в локальной сети — оно нужно, чтобы приложение могло обращаться к ESP32 по адресу `http://192.168.1.133/`.
+On first launch, Android will ask for permission to access devices on the local network — this is required so the app can reach the ESP32 at `http://192.168.1.133/`.
 
-![Запрос доступа к локальной сети](img/lan_permission.png)
+![Local network access permission prompt](img/lan_permission.png)
 
 ---
 
-## 6. Экран и поведение
+## 6. Screen and Behavior
 
-![Приложение на Samsung](img/app_samsung.jpg)
+![App on Samsung](img/app_samsung.jpg)
 
-Вёрстка повторяет веб-страницу `http://192.168.1.133/`:
+The layout mirrors the device web page at `http://192.168.1.133/`:
 
-* фон `#EEF1F6`, по центру заголовок «🌤️ Метеостанция»;
-* три белые карточки (скругление 18 dp, мягкая тень): иконка и подпись сдвинуты
-  к левому краю (отступ 10 dp), справа — крупное значение с отклонением от нормы
-  760;
-* значения как на странице — с одним знаком после запятой: `9.2 °C`,
-  `100.0 %`, `766.0 мм`;
-* у давления после «мм» — отклонение от нормы 760: зелёное `+7.5`, если давление
-  выше нормы, красное `-3.7` — если ниже (шкала под цифрами при этом сдвигается,
-  чтобы центральная отметка осталась под серединой цифр, а не под отклонением);
-* внизу карточки давления — узкая шкала (примерно треть ширины карточки) из 7
-  отметок (центральная и по три с каждой стороны): она стоит под цифрами значения,
-  а центральная отметка (выше и толще остальных) — ровно под серединой цифр, это
-  текущее значение. Норма `760` — не отдельная подпись, а само деление шкалы:
-  она заменяет собой отметку на ближайшем делении (**слева** от центральной, если
-  давление выше нормы, **справа** — если ниже). Одно деление — 3 мм рт. ст.,
-  отклонение больше 9 мм упирается в крайнюю отметку;
-* у давления после «мм» — отклонение от нормы 760: зелёное `+7.5`, если давление
-  выше нормы, красное `-3.7` — если ниже;
-* внизу мелкая строка:
+* `#EEF1F6` background, centered "🌤️ Метеостанция" title;
+* three white cards (18 dp corners, soft shadow): icon and label shifted toward
+  the left edge (10 dp padding), large value on the right with deviation from the
+  760 mmHg norm;
+* values formatted with one decimal place, like on the page: `9.2 °C`,
+  `100.0 %`, `766.0 mm`;
+* after "mm" for pressure — deviation from the 760 norm: green `+7.5` when above
+  norm, red `-3.7` when below;
+* small footer line:
   `обновлено 12:39:46 · аптайм 685 мин 26 сек · esp32-meteo · IP 192.168.1.133`,
-  под ней — индикатор Wi-Fi `WiFi ▂▄▆ -62 dBm`;
-* кнопка «Обновить» — ручное обновление (данные и так приходят сами).
+  below it — Wi-Fi indicator `WiFi ▂▄▆ -62 dBm`;
+* "Refresh" button — manual refresh (data is polled automatically anyway).
 
-Индикатор Wi-Fi (`ui/WifiSignalIndicator.kt`) — четыре полоски разной высоты,
-как у сотовой связи: заполненные полоски — цветом текста, пустые — с прозрачностью
-25 %. Уровень считается по RSSI (`wifiSignalLevel`):
+The Wi-Fi indicator (`ui/WifiSignalIndicator.kt`) draws four bars of different heights,
+like a cellular signal: filled bars use the text color, empty bars are 25% transparent.
+The level is computed from RSSI (`wifiSignalLevel`):
 
-| RSSI, dBm | Полосок |
+| RSSI, dBm | Bars |
 |---|---|
-| ≥ −55 | 4 (отлично) |
-| −56…−67 | 3 (хорошо) |
-| −68…−78 | 2 (средне) |
-| −79…−88 | 1 (слабо) |
+| ≥ −55 | 4 (excellent) |
+| −56…−67 | 3 (good) |
+| −68…−78 | 2 (fair) |
+| −79…−88 | 1 (weak) |
 | < −88 | 0 |
 
-Пороги покрыты юнит-тестом `WifiSignalLevelTest`.
+Thresholds are covered by `WifiSignalLevelTest`.
 
-Поведение `WeatherViewModel`:
+`WeatherViewModel` behavior:
 
-* опрос `/data` каждые **5 секунд**, как на веб-странице;
-* опрос идёт только пока экран на переднем плане: `collectAsStateWithLifecycle`
-  в фоне отписывается, `subscriptionCount` становится 0 и цикл останавливается;
-* если очередной опрос не удался, последние значения остаются на экране,
-  а нижняя строка заменяется на «нет связи с устройством»
-  (`Success(isStale = true)`);
-* пока данных ещё не было — спиннер; если не удалось вообще ничего загрузить —
-  экран ошибки с кнопкой «Повторить».
+* polls `/data` every **5 seconds**, like the web page;
+* polling runs only while the screen is in the foreground: `collectAsStateWithLifecycle`
+  unsubscribes in the background, `subscriptionCount` drops to 0, and the loop stops;
+* if a poll fails, the last values stay on screen and the footer is replaced with
+  "нет связи с устройством" (`Success(isStale = true)`);
+* while no data has been loaded yet — spinner; if the initial load fails —
+  error screen with a "Retry" button.
 
-Цвета темы (`ui/theme/Color.kt`) взяты со страницы устройства, Dynamic Color
-(Material You) отключён — иначе система перекрашивала бы экран под обои.
-Для тёмной темы есть отдельная приглушённая палитра, светлая — точь-в-точь как
-на веб-странице.
+Theme colors (`ui/theme/Color.kt`) are taken from the device page; Dynamic Color
+(Material You) is disabled so the system doesn't recolor the screen to match the wallpaper.
+The dark theme has a separate muted palette; the light theme matches the web page.
 
 ---
 
-## 7. Что можно развивать дальше
+## 7. Possible Next Steps
 
-* **Hilt** — заменить `AppContainer` на `@HiltViewModel` + `@Inject`
-  (в AGP 9 kapt заменён на `com.android.legacy-kapt` / KSP).
-* **Кэш** — Room или DataStore, чтобы показывать последние данные офлайн.
-* **Обновление по расписанию** — WorkManager.
-* **Несколько экранов** — Navigation Compose (`androidx.navigation:navigation-compose`).
-* **Разделение на модули** — `:app`, `:core:network`, `:core:domain`, `:feature:weather`.
+* **Hilt** — replace `AppContainer` with `@HiltViewModel` + `@Inject`
+  (in AGP 9 kapt is replaced by `com.android.legacy-kapt` / KSP).
+* **Cache** — Room or DataStore to show last data offline.
+* **Scheduled refresh** — WorkManager.
+* **Multiple screens** — Navigation Compose (`androidx.navigation:navigation-compose`).
+* **Multi-module split** — `:app`, `:core:network`, `:core:domain`, `:feature:weather`.
